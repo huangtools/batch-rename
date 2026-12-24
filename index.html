@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<title>批次檔名整理工具（免費）| HuangTools Batch Rename</title>
+<meta name="description" content="Free batch file rename tool: prefix + numbering or find-and-replace, preview before applying, download a rename script. 100% local, nothing uploaded.">
+<h1>批次檔名整理工具（免費）</h1>
+<p>選檔案或貼上檔名清單（一行一個），用「前綴＋編號」或「尋找取代」批次改名，先預覽再下載改名腳本（Windows .bat / macOS・Linux .sh）。100% 本地運算，不上傳任何檔案。AI 輔助開發。</p>
+<input type="file" id="f" multiple><br><br>
+<textarea id="i" rows="10" cols="70" placeholder="IMG_0001.jpg&#10;IMG_0002.jpg&#10;照片 副本.png"></textarea><br>
+<label>模式：
+<select id="mode"><option value="seq">前綴＋編號</option><option value="replace">尋找取代</option></select></label>
+<label>前綴 <input id="prefix" value="photo-"></label>
+<label>起始編號 <input id="start" type="number" value="1" style="width:5em"></label>
+<label>位數 <input id="pad" type="number" value="3" style="width:4em"></label><br>
+<label>尋找 <input id="find"></label>
+<label>取代為 <input id="repl"></label>
+<button onclick="run()">預覽</button>
+<button onclick="dl('bat')">下載 Windows .bat</button>
+<button onclick="dl('sh')">下載 macOS/Linux .sh</button>
+<button onclick="dl('csv')">下載對照表 CSV</button>
+<pre id="o"></pre>
+<p>其他免費工具：<a href="https://huangtools.github.io/csv-cleaner/">CSV 清理</a> · <a href="https://huangtools.github.io/img-resizer/">圖片壓縮縮放</a> · <a href="https://huangtools.github.io/locpreflight-checker/">Godot 翻譯檢查</a></p>
+<script>
+/*CORE*/
+function splitExt(name){const i=name.lastIndexOf('.');if(i<=0)return[name,''];return[name.slice(0,i),name.slice(i)]}
+function renameAll(names,opt){const seen=new Map();return names.map((name,idx)=>{let out;if(opt.mode==='replace'){out=opt.find?name.split(opt.find).join(opt.repl):name}else{const ext=splitExt(name)[1];out=opt.prefix+String(opt.start+idx).padStart(opt.pad,'0')+ext}const n=(seen.get(out)||0)+1;seen.set(out,n);if(n>1){const[base,ext]=splitExt(out);out=base+'-'+n+ext}return{name,out}})}
+function scriptFor(pairs,kind){if(kind==='csv')return 'old_name,new_name\n'+pairs.map(p=>'"'+p.name.replace(/"/g,'""')+'","'+p.out.replace(/"/g,'""')+'"').join('\n');if(kind==='bat')return '@echo off\r\nchcp 65001 >nul\r\n'+pairs.filter(p=>p.name!==p.out).map(p=>'ren "'+p.name.replace(/"/g,'')+'" "'+p.out.replace(/"/g,'')+'"').join('\r\n')+'\r\npause\r\n';return '#!/bin/sh\n'+pairs.filter(p=>p.name!==p.out).map(p=>"mv -n '"+p.name.replace(/'/g,"'\\''")+"' '"+p.out.replace(/'/g,"'\\''")+"'").join('\n')+'\n'}
+/*/CORE*/
+let pairs=[];
+document.getElementById('f').addEventListener('change',e=>{document.getElementById('i').value=[...e.target.files].map(x=>x.name).join('\n');run()});
+function run(){const names=document.getElementById('i').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);pairs=renameAll(names,{mode:document.getElementById('mode').value,prefix:document.getElementById('prefix').value,start:+document.getElementById('start').value||1,pad:+document.getElementById('pad').value||3,find:document.getElementById('find').value,repl:document.getElementById('repl').value});document.getElementById('o').textContent=pairs.map(p=>p.name+'  →  '+p.out).join('\n')+(pairs.length?'\n\n共 '+pairs.length+' 個檔名。腳本請放在檔案所在資料夾執行。':'')}
+function dl(kind){if(!pairs.length)run();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([scriptFor(pairs,kind)],{type:'text/plain'}));a.download='rename.'+kind;a.click()}
+</script></html>
